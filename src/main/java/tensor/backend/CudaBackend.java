@@ -42,7 +42,7 @@ public class CudaBackend implements TensorBackend {
     public double sum(Tensor a) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
-    public void _fill(Tensor a, float val) {
+    public void fill_(Tensor a, float val) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 

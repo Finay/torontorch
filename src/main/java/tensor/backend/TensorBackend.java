@@ -12,7 +12,7 @@ public interface TensorBackend {
     Tensor relu(Tensor a);
     Tensor reluGrad(Tensor a, Tensor grad);
     double sum(Tensor a);
-    void _fill(Tensor a, float val);
+    void fill_(Tensor a, float val);
     double dot (Tensor a, Tensor b);
     void add_(Tensor a, Tensor b);
     void subtract_ (Tensor a, Tensor b);
