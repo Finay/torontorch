@@ -168,6 +168,99 @@ public class CpuBackend implements TensorBackend {
 
         return c;
     }
+
+   public Tensor multiply(Tensor a, Tensor b) {
+        checkElementwise(a, b);
+        Tensor c = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad() || b.requiresGrad());
+
+        float[] x = floats(a);
+        float[] y = floats(b);
+        float[] z = floats(c);
+
+        parallelFor(z.length, (s, e) -> {
+            for (int i = s; i < e; i++) {
+                z[i] = x[i] * y[i];
+            }
+        }); 
+
+        return c;
+    }
+    
+    public Tensor negate(Tensor a) {
+        Tensor b = Tensor.zeroes(a.getShape(), a.getDevice(), a.requiresGrad());
+
+        float[] x = floats(a);
+        float[] y = floats(b);
+
+        parallelFor(y.length, (s, e) -> {
+            for (int i = s; i < e; i++) {
+                y[i] = -x[i];
+            }
+        });
+
+        return b;
+    }
+
+
+    public Tensor relu(Tensor a) {
+        Tensor b = Tensor.zeroes(a.getShape(), a.getDevice(), a.requiresGrad());
+
+        float[] x = floats(a);
+        float[] y = floats(b);
+
+        parallelFor(y.length, (s, e) -> {
+            for (int i = s; i < e; i++) {
+                y[i] = Math.max(0.0f, x[i]);
+            }
+        });
+
+        return b;
+    }
+    public Tensor reluGrad(Tensor a, Tensor grad) {
+        checkElementwise(a, grad);
+        Tensor b = Tensor.zeroes(a.getShape(), Device.CPU, false);
+
+        float[] x = floats(a);
+        float[] g = floats(grad);
+        float[] y = floats(b);
+
+        parallelFor(y.length, (s, e) -> {
+            for (int i = s; i < e; i++) {
+                y[i] = x[i] > 0.0f ? g[i] : 0.0f;
+            }
+        });
+
+        return b;
+
+    }
+
+
+    public double sum(Tensor a) {
+        float[] x = floats(a);
+        final double[] acc = {0.0};
+
+        parallelFor(x.length, (s, e) -> {
+            double local = 0.0;
+            for (int i = s; i < e; i ++) {
+                local += x[i];
+            }
+
+            synchronized (acc) {
+                acc[0] += local;
+            }
+        });
+
+        return acc[0];
+    }
+
+    public void fill_(Tensor a, float val) {
+        float[] x = floats(a);
+        parallelFor(x.length, (s, e) -> {
+            for (int i = s; i < e; i++) {
+                x[i] = val;
+            }
+        });
+    }
     public double dot (Tensor a, Tensor b) {
         checkElementwise(a, b);
         Tensor c = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad() || b.requiresGrad());
