@@ -27,4 +27,23 @@ public class CudaBackend implements TensorBackend {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
+    public Tensor multiply(Tensor a, Tensor b) {
+        throw new UnsupportedOperationException("Not implemented yet");
+    }
+    public Tensor negate(Tensor a) {
+        throw new UnsupportedOperationException("Not implemented yet");
+    }
+    public Tensor relu(Tensor a) {
+        throw new UnsupportedOperationException("Not implemented yet");
+    }
+    public Tensor reluGrad(Tensor a, Tensor grad) {
+        throw new UnsupportedOperationException("Not implemented yet");
+    }
+    public double sum(Tensor a) {
+        throw new UnsupportedOperationException("Not implemented yet");
+    }
+    public void _fill(Tensor a, float val) {
+        throw new UnsupportedOperationException("Not implemented yet");
+    }
+
 }
