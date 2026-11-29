@@ -15,17 +15,19 @@ import java.util.concurrent.Future;
 import java.util.concurrent.Executors;
 
 public class CpuBackend implements TensorBackend {
-    
+
     private final int numThreads;
     private final ExecutorService pool;
     private static final int SERIAL_THRESH = 32_768;
 
-    @FunctionalInterface 
-    private interface RangeTask {void run(int start, int end);}
+    @FunctionalInterface
+    private interface RangeTask {
+        void run(int start, int end);
+    }
 
     /**
      * Initializes the CPU Backend
-     * 
+     * <p>
      * For debugging, reference java docs on concurrency, thread pools, lambdas.
      */
     public CpuBackend() {
@@ -40,7 +42,7 @@ public class CpuBackend implements TensorBackend {
     private void parallelFor(int n, RangeTask task) {
         parallelFor(n, n, task);
     }
- 
+
     private void parallelFor(int n, long work, RangeTask task) {
         if (work < SERIAL_THRESH || n < 2) {
             task.run(0, n);
@@ -50,10 +52,13 @@ public class CpuBackend implements TensorBackend {
         int chunks = Math.min(numThreads, n);
         List<Callable<Void>> jobs = new ArrayList<>(chunks);
 
-        for(int c = 0; c < chunks; c++) {
-            int start = (int)((long) n * c / chunks);
-            int end = (int)((long) n * (c + 1) / chunks);
-            jobs.add(() -> {task.run(start,end); return null;});
+        for (int c = 0; c < chunks; c++) {
+            int start = (int) ((long) n * c / chunks);
+            int end = (int) ((long) n * (c + 1) / chunks);
+            jobs.add(() -> {
+                task.run(start, end);
+                return null;
+            });
         }
 
         try {
@@ -68,7 +73,7 @@ public class CpuBackend implements TensorBackend {
         }
     }
 
-    private static float[] floats (Tensor tens) {
+    private static float[] floats(Tensor tens) {
         return ((CpuStorage) tens.getStorage()).floats();
     }
 
@@ -77,12 +82,12 @@ public class CpuBackend implements TensorBackend {
             throw new IllegalArgumentException("Shape Mistmatch");
         }
     }
-    
+
     public Tensor matmul(Tensor a, Tensor b) {
         int[] as = a.getShape();
         int[] bs = b.getShape();
 
-        if(as.length != 2 || bs.length != 2 || as[1] != bs[0]) {
+        if (as.length != 2 || bs.length != 2 || as[1] != bs[0]) {
             throw new IllegalArgumentException("Shape Mismatch");
         }
 
@@ -105,12 +110,12 @@ public class CpuBackend implements TensorBackend {
         int sb1 = sb[1];
 
         parallelFor(M, (long) M * N * K, (s, e) -> {
-            for(int i = s; i < e; i++) {
+            for (int i = s; i < e; i++) {
                 int rowC = i * N;
                 for (int k = 0; k < K; k++) {
                     float aik = x[i * sa0 + k * sa1];
                     int rowB = k * sb0;
-                    for(int j = 0; j < N; j++) {
+                    for (int j = 0; j < N; j++) {
                         z[rowC + j] += aik * y[rowB + j * sb1];
                     }
                 }
@@ -132,10 +137,11 @@ public class CpuBackend implements TensorBackend {
             for (int i = s; i < e; i++) {
                 z[i] = x[i] + y[i];
             }
-        }); 
+        });
 
         return c;
     }
+
     public Tensor subtract(Tensor a, Tensor b) {
         checkElementwise(a, b);
         Tensor c = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad() || b.requiresGrad());
@@ -148,10 +154,11 @@ public class CpuBackend implements TensorBackend {
             for (int i = s; i < e; i++) {
                 z[i] = x[i] - y[i];
             }
-        }); 
+        });
 
         return c;
     }
+
     public Tensor divide(Tensor a, Tensor b) {
         checkElementwise(a, b);
         Tensor c = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad() || b.requiresGrad());
@@ -164,7 +171,7 @@ public class CpuBackend implements TensorBackend {
             for (int i = s; i < e; i++) {
                 z[i] = x[i] / y[i];
             }
-        }); 
+        });
 
         return c;
     }
@@ -216,7 +223,7 @@ public class CpuBackend implements TensorBackend {
 
         return b;
     }
-    public Tensor reluGrad(Tensor a, Tensor grad) {
+    public Tensor reluBackward(Tensor a, Tensor grad) {
         checkElementwise(a, grad);
         Tensor b = Tensor.zeroes(a.getShape(), Device.CPU, false);
 
@@ -278,10 +285,11 @@ public class CpuBackend implements TensorBackend {
             synchronized (acc) {
                 acc[0] += local;
             }
-        }); 
+        });
 
         return acc[0];
     }
+
     public void add_(Tensor a, Tensor b) {
         checkElementwise(a, b);
 
@@ -292,9 +300,10 @@ public class CpuBackend implements TensorBackend {
             for (int i = s; i < e; i++) {
                 x[i] += y[i];
             }
-        }); 
+        });
     }
-    public void subtract_ (Tensor a, Tensor b) {
+
+    public void subtract_(Tensor a, Tensor b) {
         checkElementwise(a, b);
 
         float[] x = floats(a);
@@ -304,6 +313,21 @@ public class CpuBackend implements TensorBackend {
             for (int i = s; i < e; i++) {
                 x[i] -= y[i];
             }
-        }); 
+        });
     }
+
+    public Tensor mean(Tensor a) {
+        Tensor b = Tensor.zeroes(new int[] {1}, Device.CPU, a.requiresGrad());
+        fill_(b, (float) (sum(a) / Tensor.flatDimension(a.getShape())));
+        return b;
+    }
+
+    public Tensor meanBackward(Tensor a, Tensor gradOut) {
+        Tensor b = Tensor.zeroes(a.getShape(), Device.CPU, false);
+        fill_(b, floats(gradOut)[0] / Tensor.flatDimension(a.getShape()));
+        return b;
+    }
+
+
+   
 }

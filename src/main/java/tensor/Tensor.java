@@ -1,7 +1,10 @@
 
 package tensor;
+
 import tensor.storage.Storage;
 import tensor.storage.StorageFactory;
+import tensor.backend.BackendFactory;
+
 import java.util.*;
 
 
@@ -31,7 +34,8 @@ public class Tensor {
         this.requiresGrad = requiresGrad;
         this.grad = null;
         this.parents = new HashSet<>();
-        this.backwardFunction = () -> {};
+        this.backwardFunction = () -> {
+        };
 
     }
 
@@ -42,7 +46,8 @@ public class Tensor {
         this.requiresGrad = requiresGrad;
         this.grad = null;
         this.parents = new HashSet<>();
-        this.backwardFunction = () -> {};
+        this.backwardFunction = () -> {
+        };
 
     }
 
@@ -62,7 +67,7 @@ public class Tensor {
         int left = 0;
 
         int[] shapeCopy = this.shape.clone();
-        int [] stridesCopy = this.strides.clone();
+        int[] stridesCopy = this.strides.clone();
 
         while (right > left) {
             int tempShape = shapeCopy[right];
@@ -80,9 +85,7 @@ public class Tensor {
         Tensor out = new Tensor(shapeCopy, stridesCopy, this.storage, this.requiresGrad);
 
         if (this.requiresGrad) {
-            out.setBackward(() -> {
-                this.addGrad(out.getGrad().transpose());
-            }, this);
+            out.setBackward(() -> this.addGrad(out.getGrad().transpose()), this);
         }
 
         return out;
@@ -95,28 +98,55 @@ public class Tensor {
 
     public static int flatDimension(int[] shape) {
         int dim = 1;
-        for (int i : shape){
-            if (i <= 0) { throw new IllegalArgumentException("Shape cannot contain non-positive values.");}
+        for (int i : shape) {
+            if (i <= 0) {
+                throw new IllegalArgumentException("Shape cannot contain non-positive values.");
+            }
             dim *= i;
-        } return dim;
+        }
+        return dim;
     }
 
     private int flatIndex(int[] idx) {
         int off = 0;
-        for (int i = 0; i < idx.length; i++) {off += idx[i] * this.strides[i];}
+        for (int i = 0; i < idx.length; i++) {
+            off += idx[i] * this.strides[i];
+        }
         return off;
     }
 
-    public void set(int[] idx, float val) {this.storage.set(flatIndex(idx), val);}
-    public float get(int[] idx) {return this.storage.get(flatIndex(idx));}
-    public int[] getStrides() { return this.strides.clone();}
-    public int[] getShape() {return this.shape.clone();}
-    public Storage getStorage() {return this.storage;}
-    public Device getDevice() {return this.storage.device();}
-    public boolean requiresGrad() {return this.requiresGrad;}
+    public void set(int[] idx, float val) {
+        this.storage.set(flatIndex(idx), val);
+    }
+
+    public float get(int[] idx) {
+        return this.storage.get(flatIndex(idx));
+    }
+
+    public int[] getStrides() {
+        return this.strides.clone();
+    }
+
+    public int[] getShape() {
+        return this.shape.clone();
+    }
+
+    public Storage getStorage() {
+        return this.storage;
+    }
+
+    public Device getDevice() {
+        return this.storage.device();
+    }
+
+    public boolean requiresGrad() {
+        return this.requiresGrad;
+    }
+
     public Tensor getGrad() {
         return this.grad;
     }
+
     public void setRequiresGrad(boolean requiresGrad) {
         this.requiresGrad = requiresGrad;
     }
@@ -141,22 +171,9 @@ public class Tensor {
 
         if (this.grad == null) {
             this.grad = Tensor.zeroes(this.shape, this.getDevice(), false);
-            this.resetGrad();
         }
 
-        int[] idx = new int[this.shape.length];
-        int dim = flatDimension(this.shape);
-
-        for (int i = 0; i < dim; i++) {
-            int remainder = i;
-
-            for (int j = this.shape.length - 1; j >= 0; j--) {
-                idx[j] = remainder % this.shape[j];
-                remainder /= this.shape[j];
-            }
-
-            this.grad.set(idx, this.grad.get(idx) + gradient.get(idx));
-        }
+        BackendFactory.backendFor(this.getDevice()).add_(this.grad, gradient);
     }
 
     private void resetGrad() {
@@ -164,19 +181,7 @@ public class Tensor {
             return;
         }
 
-        int[] idx = new int[this.shape.length];
-        int dim = flatDimension(this.shape);
-
-        for (int i = 0; i < dim; i++) {
-            int remainder = i;
-
-            for (int j = this.shape.length - 1; j >= 0; j--) {
-                idx[j] = remainder % this.shape[j];
-                remainder /= this.shape[j];
-            }
-
-            this.grad.set(idx, 0.0f);
-        }
+        this.grad = Tensor.zeroes(this.shape, this.getDevice(), false);
     }
 
     private static void buildTopo(
@@ -187,7 +192,7 @@ public class Tensor {
         if (!visited.contains(tensor)) {
             visited.add(tensor);
 
-            for (Tensor parent: tensor.parents) {
+            for (Tensor parent : tensor.parents) {
                 buildTopo(parent, visited, topo);
             }
 
@@ -211,7 +216,7 @@ public class Tensor {
         Set<Tensor> visited = new HashSet<>();
         buildTopo(this, visited, topo);
 
-        for (Tensor tensor: topo) {
+        for (Tensor tensor : topo) {
             if (!tensor.parents.isEmpty()) {
                 tensor.resetGrad();
             }
@@ -230,7 +235,7 @@ public class Tensor {
         Set<Tensor> visited = new HashSet<>();
         buildTopo(this, visited, topo);
 
-        for (Tensor tensor: topo) {
+        for (Tensor tensor : topo) {
             tensor.resetGrad();
         }
     }
