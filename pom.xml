@@ -28,9 +28,10 @@
                     <family>windows</family>
                 </os>
             </activation>
-        <properties>
-            <jcuda.natives>windows-x86_64</jcuda.natives>
-        </properties>
+            <properties>
+                <jcuda.natives>windows-x86_64</jcuda.natives>
+            </properties>
+        </profile>
     </profiles>
 
     <scm>
@@ -56,7 +57,7 @@
         <dependency>
             <groupId>org.jcuda</groupId>
             <artifactId>jcuda</artifactId>
-            <version>11.6.1</version>
+            <version>12.6.0</version>
             <exclusions>
                 <exclusion>
                     <groupId>org.jcuda</groupId>
@@ -67,28 +68,7 @@
         <dependency>
             <groupId>org.jcuda</groupId>
             <artifactId>jcuda-natives</artifactId>
-            <version>11.6.1</version>
-            <classifier>linux-x86_64</classifier>
-        </dependency>
-        <dependency>
-            <groupId>org.jcuda</groupId>
-            <artifactId>jcublas</artifactId>
-            <version>11.6.1</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.jcuda</groupId>
-                    <artifactId>jcuda-natives</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>org.jcuda</groupId>
-                    <artifactId>jcublas-natives</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        <dependency>
-            <groupId>org.jcuda</groupId>
-            <artifactId>jcublas-natives</artifactId>
-            <version>11.6.1</version>
+            <version>12.6.0</version>
             <classifier>${jcuda.natives}</classifier>
         </dependency>
     </dependencies>
