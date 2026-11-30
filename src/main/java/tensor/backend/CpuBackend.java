@@ -77,6 +77,10 @@ public class CpuBackend implements TensorBackend {
         return ((CpuStorage) tens.getStorage()).floats();
     }
 
+    private static float[] contig(Tensor tens) {
+        return floats(tens.contiguous());
+    }
+
     private static void checkElementwise(Tensor a, Tensor b) {
         if (!Arrays.equals(a.getShape(), b.getShape())) {
             throw new IllegalArgumentException("Shape Mistmatch");
@@ -129,9 +133,9 @@ public class CpuBackend implements TensorBackend {
         checkElementwise(a, b);
         Tensor c = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad() || b.requiresGrad());
 
-        float[] x = floats(a);
-        float[] y = floats(b);
-        float[] z = floats(c);
+        float[] x = contig(a);
+        float[] y = contig(b);
+        float[] z = contig(c);
 
         parallelFor(z.length, (s, e) -> {
             for (int i = s; i < e; i++) {
@@ -146,9 +150,9 @@ public class CpuBackend implements TensorBackend {
         checkElementwise(a, b);
         Tensor c = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad() || b.requiresGrad());
 
-        float[] x = floats(a);
-        float[] y = floats(b);
-        float[] z = floats(c);
+        float[] x = contig(a);
+        float[] y = contig(b);
+        float[] z = contig(c);
 
         parallelFor(z.length, (s, e) -> {
             for (int i = s; i < e; i++) {
@@ -163,9 +167,9 @@ public class CpuBackend implements TensorBackend {
         checkElementwise(a, b);
         Tensor c = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad() || b.requiresGrad());
 
-        float[] x = floats(a);
-        float[] y = floats(b);
-        float[] z = floats(c);
+        float[] x = contig(a);
+        float[] y = contig(b);
+        float[] z = contig(c);
 
         parallelFor(z.length, (s, e) -> {
             for (int i = s; i < e; i++) {
@@ -180,9 +184,9 @@ public class CpuBackend implements TensorBackend {
         checkElementwise(a, b);
         Tensor c = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad() || b.requiresGrad());
 
-        float[] x = floats(a);
-        float[] y = floats(b);
-        float[] z = floats(c);
+        float[] x = contig(a);
+        float[] y = contig(b);
+        float[] z = contig(c);
 
         parallelFor(z.length, (s, e) -> {
             for (int i = s; i < e; i++) {
@@ -196,8 +200,8 @@ public class CpuBackend implements TensorBackend {
     public Tensor negate(Tensor a) {
         Tensor b = Tensor.zeroes(a.getShape(), a.getDevice(), a.requiresGrad());
 
-        float[] x = floats(a);
-        float[] y = floats(b);
+        float[] x = contig(a);
+        float[] y = contig(b);
 
         parallelFor(y.length, (s, e) -> {
             for (int i = s; i < e; i++) {
@@ -212,8 +216,8 @@ public class CpuBackend implements TensorBackend {
     public Tensor relu(Tensor a) {
         Tensor b = Tensor.zeroes(a.getShape(), a.getDevice(), a.requiresGrad());
 
-        float[] x = floats(a);
-        float[] y = floats(b);
+        float[] x = contig(a);
+        float[] y = contig(b);
 
         parallelFor(y.length, (s, e) -> {
             for (int i = s; i < e; i++) {
@@ -227,9 +231,9 @@ public class CpuBackend implements TensorBackend {
         checkElementwise(a, grad);
         Tensor b = Tensor.zeroes(a.getShape(), Device.CPU, false);
 
-        float[] x = floats(a);
-        float[] g = floats(grad);
-        float[] y = floats(b);
+        float[] x = contig(a);
+        float[] g = contig(grad);
+        float[] y = contig(b);
 
         parallelFor(y.length, (s, e) -> {
             for (int i = s; i < e; i++) {
@@ -272,9 +276,9 @@ public class CpuBackend implements TensorBackend {
         checkElementwise(a, b);
         Tensor c = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad() || b.requiresGrad());
 
-        float[] x = floats(a);
-        float[] y = floats(b);
-        float[] z = floats(c);
+        float[] x = contig(a);
+        float[] y = contig(b);
+        float[] z = contig(c);
         final double[] acc = {0.0};
 
         parallelFor(z.length, (s, e) -> {
@@ -294,7 +298,7 @@ public class CpuBackend implements TensorBackend {
         checkElementwise(a, b);
 
         float[] x = floats(a);
-        float[] y = floats(b);
+        float[] y = contig(b);
 
         parallelFor(x.length, (s, e) -> {
             for (int i = s; i < e; i++) {
@@ -307,7 +311,7 @@ public class CpuBackend implements TensorBackend {
         checkElementwise(a, b);
 
         float[] x = floats(a);
-        float[] y = floats(b);
+        float[] y = contig(b);
 
         parallelFor(x.length, (s, e) -> {
             for (int i = s; i < e; i++) {
@@ -327,7 +331,5 @@ public class CpuBackend implements TensorBackend {
         fill_(b, floats(gradOut)[0] / Tensor.flatDimension(a.getShape()));
         return b;
     }
-
-
    
 }
