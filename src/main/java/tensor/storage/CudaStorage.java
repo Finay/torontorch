@@ -1,19 +1,28 @@
 package tensor.storage;
 
+import jcuda.Pointer;
+import jcuda.Sizeof;
+import jcuda.driver.CUdeviceptr;
+import jcuda.driver.JCudaDriver;
 import tensor.Device;
-
-//TODO: Impmenet this file
 
 public class CudaStorage implements Storage {
 
-    private final float[] data;
+    private final CUdeviceptr deviceptr;
+    private final int size;
+    private final long memorySize;
 
     public CudaStorage(int size) {
-        this.data = new float[size];
+        CudaContext.init();
+        this.size = size;
+        this.memorySize = (long) size * Sizeof.FLOAT;
+        this.deviceptr = new CUdeviceptr();
+        JCudaDriver.cuMemAlloc(this.deviceptr, this.memorySize);
+        JCudaDriver.cuMemsetD32(deviceptr, 0, size);
     }
 
     public int size() {
-        return data.length;
+        return this.size;
     }
 
     public Device device() {
@@ -21,29 +30,39 @@ public class CudaStorage implements Storage {
     }
 
     public float[] toHostArray() {
-        return data.clone();
+        float[] out = new float[this.size];
+        JCudaDriver.cuMemcpyDtoH(Pointer.to(out), this.deviceptr, this.memorySize);
+        return out;
     }
 
     public void close() {
+        JCudaDriver.cuMemFree(this.deviceptr);
     }
 
     public float get(int i) {
-        return data[i];
+        float[] out = new float[1];
+        JCudaDriver.cuMemcpyDtoH(Pointer.to(out), 
+            this.deviceptr.withByteOffset((long) i * Sizeof.FLOAT), Sizeof.FLOAT);
+        return out[0];
     }
 
     public void set(int i, float val) {
-        data[i] = val;
+        JCudaDriver.cuMemcpyHtoD(
+            this.deviceptr.withByteOffset((long) i * Sizeof.FLOAT),
+            Pointer.to(new float[]{val}), Sizeof.FLOAT);
     }
 
-    public float[] floats() {
-        return data;
+    public CUdeviceptr pointer() {
+        return this.deviceptr;
     }
 
     public void copyFromHost(float[] src) {
-        if (src.length != data.length) {
-            throw new IllegalArgumentException("Length Mistmatch");
+        if (src.length != this.size) {
+            throw new IllegalArgumentException(
+                "Length Mistmatch");
         }
-        System.arraycopy(src, 0, data, 0, src.length);
+
+        JCudaDriver.cuMemcpyHtoD(this.deviceptr, Pointer.to(src), this.memorySize);
     }
 
 }
