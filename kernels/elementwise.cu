@@ -1,4 +1,5 @@
 #include <cuda_runtime.h>
+#include <math.h>
 
 
 extern "C" {
@@ -88,4 +89,46 @@ extern "C" {
         }
 
     }
+
+    __global__ void negate(const float* a, float* b, int N) {
+        int threadI = blockIdx.x * blockDim.x + threadIdx.x;
+        int stride = blockDim.x * gridDim.x;
+        for (int i = threadI; i < N; i += stride) {
+            b[i] = -a[i];
+        }
+    }
+
+    __global__ void relu(const float* a, float* b, int N) {
+        int threadI = blockIdx.x * blockDim.x + threadIdx.x;
+        int stride = blockDim.x * gridDim.x;
+        for (int i = threadI; i < N; i += stride) {
+            b[i] = fmaxf(0.0f, a[i]);
+        }
+    }
+
+    __global__ void expKernel(const float* a, float* b, int N) {
+        int threadI = blockIdx.x * blockDim.x + threadIdx.x;
+        int stride = blockDim.x * gridDim.x;
+        for (int i = threadI; i < N; i += stride) {
+            b[i] = expf(a[i]);
+        }
+    }
+
+        __global__ void logKernel(const float* a, float* b, int N) {
+        int threadI = blockIdx.x * blockDim.x + threadIdx.x;
+        int stride = blockDim.x * gridDim.x;
+        for (int i = threadI; i < N; i += stride) {
+            b[i] = logf(a[i]);
+        }
+    }
+
+    __global__ void reluBackward(const float* a, const float* grad, float* b, int N) {
+        int threadI = blockIdx.x * blockDim.x + threadIdx.x;
+        int stride = blockDim.x * gridDim.x;
+        for (int i = threadI; i < N; i += stride) {
+            b[i] = a[i] > 0.0f ? grad[i] : 0.0f;
+        }
+    }
+
 }
+

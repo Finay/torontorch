@@ -4,6 +4,8 @@
 #define TM 8
 #define TN 8
 
+extern "C" {
+
 __global__ void tiled_register_matmul(const float* __restrict__ A, 
                                       const float* __restrict__ B, 
                                       float* __restrict__ C, 
@@ -67,4 +69,5 @@ __global__ void tiled_register_matmul(const float* __restrict__ A,
             }
         }
     }
+ } 
 }
