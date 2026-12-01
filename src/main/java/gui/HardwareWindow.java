@@ -1,6 +1,7 @@
 package gui;
 
 import com.sun.management.OperatingSystemMXBean;
+
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.lang.management.ManagementFactory;
@@ -84,7 +85,9 @@ public class HardwareWindow extends DisplayWindow {
     }
 
     private static int percentify(long used, long total) {
-        if (total <= 0) { return 0; } // super edge case
+        if (total <= 0) {
+            return 0;
+        } // super edge case
         return (int) Math.min(100, used * 100.0 / total);
     }
 

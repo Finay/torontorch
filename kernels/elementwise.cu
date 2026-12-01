@@ -70,12 +70,12 @@ extern "C" {
     }
 
     __global__ void sum(const float* a, float* totalSum, int N) {
-        extern __shared__ float sdata[];
+        __shared__ float sdata[256];
         
         unsigned int tid = threadIdx.x;
         unsigned int idx = blockIdx.x * blockDim.x + threadIdx.x;
 
-        sdata[tid] = (idx < n) ? a[idx] : 0.0f;
+        sdata[tid] = (idx < N) ? a[idx] : 0.0f;
         __syncthreads();
 
         for (unsigned int s = blockDim.x / 2; s > 0; s >>= 1) {

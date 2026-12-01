@@ -10,7 +10,7 @@
     <packaging>jar</packaging>
 
     <name>torontorch</name>
-    <description>A minimal pytorch-like tensor implementation written in Java. </description>
+    <description>A minimal pytorch-like tensor implementation written in Java.</description>
     <url>https://github.com/Finay/torontorch</url>
 
     <properties>

@@ -6,6 +6,13 @@ import tensor.storage.StorageFactory;
 import tensor.backend.BackendFactory;
 
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
+
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 
 
 public class Tensor {
@@ -18,7 +25,7 @@ public class Tensor {
     private Set<Tensor> parents;
     private Runnable backwardFunction;
 
-    Tensor(int[] shape, float[] data, Device device, boolean requiresGrad) {
+    public Tensor(int[] shape, float[] data, Device device, boolean requiresGrad) {
         int flatDim = flatDimension(shape);
         if (data.length != flatDim) {
             throw new IllegalArgumentException(
@@ -30,7 +37,7 @@ public class Tensor {
         this.storage = StorageFactory.alloc(device, flatDim);
         this.storage.copyFromHost(data);
         this.shape = shape.clone();
-        this.strides = continguousStrides(shape);
+        this.strides = contiguousStrides(shape);
         this.requiresGrad = requiresGrad;
         this.grad = null;
         this.parents = new HashSet<>();
@@ -50,7 +57,40 @@ public class Tensor {
         };
     }
 
-    private static int[] continguousStrides(int[] shape) {
+    public Tensor(int[] shape, float[] data) {
+        this(shape, data, Device.CPU, false);
+    }
+
+    public Tensor(int[] shape, float[] data, Device device) {
+        this(shape, data, device, false);
+    }
+
+    public Tensor(int[] shape, float[] data, boolean requiresGrad) {
+        this(shape, data, Device.CPU, requiresGrad);
+    }
+
+    public Tensor(float scalar) {
+        this(new int[]{1}, new float[]{scalar});
+    }
+
+    public static Tensor ones(int[] shape, Device device, boolean requiresGrad) {
+        float data[] = new float[flatDimension(shape)];
+        Arrays.fill(data, 1.0f);
+
+        return new Tensor(shape, data, device, requiresGrad);
+    }
+
+    public static Tensor random(int[] shape, Device device, boolean requiresGrad) {
+        float data[] = new float[flatDimension(shape)];
+
+        for (int i = 0; i < data.length; i++) {
+            data[i] = (float) ThreadLocalRandom.current().nextGaussian();
+        }
+
+        return new Tensor(shape, data, device, requiresGrad);
+    }
+
+    private static int[] contiguousStrides(int[] shape) {
         int acc = 1;
         int[] strides = new int[shape.length];
         for (int i = shape.length - 1; i >= 0; i--) {
@@ -92,7 +132,7 @@ public class Tensor {
 
     public static Tensor zeroes(int[] shape, Device device, boolean requiresGrad) {
         Storage storage = StorageFactory.alloc(device, flatDimension(shape));
-        return new Tensor(shape.clone(), continguousStrides(shape), storage, requiresGrad);
+        return new Tensor(shape.clone(), contiguousStrides(shape), storage, requiresGrad);
     }
 
     public static int flatDimension(int[] shape) {
@@ -116,11 +156,13 @@ public class Tensor {
 
 
     public boolean isContiguous() {
-        return Arrays.equals(this.strides, continguousStrides(this.shape));
-    } 
+        return Arrays.equals(this.strides, contiguousStrides(this.shape));
+    }
 
     public Tensor contiguous() {
-        if (isContiguous()) { return this; }
+        if (isContiguous()) {
+            return this;
+        }
         Tensor out = Tensor.zeroes(this.shape, this.getDevice(), this.requiresGrad);
         int n = flatDimension(this.shape);
         int[] idx = new int[this.shape.length];
@@ -135,6 +177,7 @@ public class Tensor {
         }
         return out;
     }
+
     public void set(int[] idx, float val) {
         this.storage.set(flatIndex(idx), val);
     }
@@ -258,5 +301,24 @@ public class Tensor {
         for (Tensor tensor : topo) {
             tensor.resetGrad();
         }
+    }
+
+    public void save(OutputStream out) throws IOException {
+        DataOutputStream dout = new DataOutputStream(out);
+
+        for (float f : contiguous().getStorage().toHostArray()) {
+            dout.writeFloat(f);
+        }
+        dout.flush();
+    }
+
+    public void load(InputStream in) throws IOException {
+        DataInputStream din = new DataInputStream(in);
+
+        float[] data = new float[flatDimension(shape)];
+        for (int i = 0; i < data.length; i++) {
+            data[i] = din.readFloat();
+        }
+        storage.copyFromHost(data);
     }
 }

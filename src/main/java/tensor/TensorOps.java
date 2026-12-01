@@ -127,11 +127,29 @@ public class TensorOps {
         return out;
     }
 
-    public static double dot(Tensor a, Tensor b) {
+    public static Tensor dot(Tensor a, Tensor b) {
         sameDevice(a, b);
         sameShape(a, b);
 
-        return BackendFactory.backendFor(a.getDevice()).dot(a, b);
+        TensorBackend backend = BackendFactory.backendFor(a.getDevice());
+
+        Tensor out = backend.dot(a, b);
+
+        if (a.requiresGrad() || b.requiresGrad()) {
+            out.setRequiresGrad(true);
+
+            out.setBackward(() -> {
+                if (a.requiresGrad()) {
+                    a.addGrad(backend.multiply(backend.broadcast(b.getShape(), out.getGrad()), b));
+                }
+
+                if (b.requiresGrad()) {
+                    b.addGrad(backend.multiply(backend.broadcast(a.getShape(), out.getGrad()), a));
+                }
+            }, a, b);
+        }
+
+        return out;
     }
 
     public static void add_(Tensor a, Tensor b) {
@@ -214,6 +232,52 @@ public class TensorOps {
             }, a);
         }
 
+        return out;
+    }
+
+    public static Tensor exp(Tensor a) {
+        TensorBackend backend = BackendFactory.backendFor(a.getDevice());
+        Tensor out = backend.exp(a);
+
+        if (a.requiresGrad()) {
+            out.setRequiresGrad(true);
+
+            out.setBackward(() -> {
+                Tensor gradA = backend.multiply(out.getGrad(), out);
+                a.addGrad(gradA);
+            }, a);
+        }
+
+        return out;
+    }
+
+    public static Tensor log(Tensor a) {
+        TensorBackend backend = BackendFactory.backendFor(a.getDevice());
+        Tensor out = backend.log(a);
+
+        if (a.requiresGrad()) {
+            out.setRequiresGrad(true);
+
+            out.setBackward(() -> {
+                Tensor gradA = backend.multiply(out.getGrad(), backend.divide(Tensor.ones(out.getShape(), out.getDevice(), true), a));
+                a.addGrad(gradA);
+            }, a);
+        }
+
+        return out;
+    }
+
+    public static Tensor broadcast(int[] shape, Tensor a) {
+        TensorBackend backend = BackendFactory.backendFor(a.getDevice());
+        Tensor out = backend.broadcast(shape, a);
+
+        if (a.requiresGrad()) {
+            out.setRequiresGrad(true);
+
+            out.setBackward(() -> {
+                a.addGrad(backend.dot(out.getGrad(), Tensor.ones(shape, a.getDevice(), true)));
+            }, a);
+        }
         return out;
     }
 }

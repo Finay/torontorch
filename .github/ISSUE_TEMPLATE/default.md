@@ -9,6 +9,7 @@ type: Task
 ---
 
 # [TASK]
+
 ### What is the issue?
 
 ### What does it impact?
@@ -16,11 +17,13 @@ type: Task
 ### Priority: X/5
 
 ### Steps
+
 - [ ] Lorem Ipsum
 
 ### Completion Requirements
+
 - Lorem Ipsum
 
-### Deadline: 
+### Deadline:
 
 # DELETE THIS LINE AFTER ADDING LABELS, ASSIGNEES, AND RELATIONSHIPS

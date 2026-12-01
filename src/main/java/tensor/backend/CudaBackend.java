@@ -4,6 +4,7 @@ import jcuda.driver.JCudaDriver;
 import tensor.Device;
 import tensor.Tensor;
 
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -15,27 +16,28 @@ import tensor.storage.CudaStorage;
 public class CudaBackend implements TensorBackend {
 
 
-    private final Map<String, CUmodule> modules = new HashMap<>();
+    private final Map<KernelModule, CUmodule> modules = new EnumMap<>(KernelModule.class);
     private final Map<String, CUfunction> functions = new HashMap<>();
 
-    private CUmodule module(String ptxSrc) {
-        return modules.computeIfAbsent(ptxSrc, key -> {
-            CUmodule module = new CUmodule();
-            JCudaDriver.cuModuleLoad(module, ptxSrc);
-            return module;
+    private CUmodule module(KernelModule module) {
+        return modules.computeIfAbsent(module, key -> {
+            CUmodule currModule = new CUmodule();
+            JCudaDriver.cuModuleLoad(currModule, module.path());
+            return currModule;
         });
     } 
-    private CUfunction function(String ptxSrc, String kernelName) {
-        return functions.computeIfAbsent(ptxSrc + ":" + kernelName, key -> {
-            CUmodule module = module(ptxSrc);
+    private CUfunction function(KernelModule module, String kernelName) {
+        return functions.computeIfAbsent(module.path() + ":" + kernelName, key -> {
+            CUmodule currModule = module(module);
             CUfunction function = new CUfunction();
-            JCudaDriver.cuModuleGetFunction(function, module, kernelName);
+            JCudaDriver.cuModuleGetFunction(function, currModule, kernelName);
             return function;
         });
     }
-    private void launchKernel(String ptxSrc, String kernelName, Pointer kernelParameters, int n) {
 
-        JCudaDriver.cuLaunchKernel(function(ptxSrc, kernelName),
+    private void launchKernel(KernelModule module, String kernelName, Pointer kernelParameters, int n) {
+
+        JCudaDriver.cuLaunchKernel(function(module, kernelName),
             (n + 255) / 256, 1, 1,
             256, 1, 1,
             0, null, kernelParameters, null);
@@ -58,7 +60,7 @@ public class CudaBackend implements TensorBackend {
             Pointer.to(new int[] {n})
         );
 
-        launchKernel("src/main/resources/ptx/elementwise.ptx", "add", kernelParameters, n);
+        launchKernel(KernelModule.ELEMENTWISE, "add", kernelParameters, n);
         return c;
     }
 
@@ -73,7 +75,7 @@ public class CudaBackend implements TensorBackend {
             Pointer.to(new int[] {n})
         );
 
-        launchKernel("src/main/resources/ptx/elementwise.ptx", "subtract", kernelParameters, n);
+        launchKernel(KernelModule.ELEMENTWISE, "subtract", kernelParameters, n);
         return c;
     }
 
@@ -88,7 +90,7 @@ public class CudaBackend implements TensorBackend {
             Pointer.to(new int[] {n})
         );
 
-        launchKernel("src/main/resources/ptx/elementwise.ptx", "divide", kernelParameters, n);
+        launchKernel(KernelModule.ELEMENTWISE, "divide", kernelParameters, n);
         return c;
     }
 
@@ -102,29 +104,26 @@ public class CudaBackend implements TensorBackend {
             Pointer.to(new int[] {n})
         );
 
-        launchKernel("src/main/resources/ptx/elementwise.ptx", "sum", kernelParameters, n);
+        launchKernel(KernelModule.ELEMENTWISE, "sum", kernelParameters, n);
         
         double result = total.get(0);
         total.close();
         return result;
     }
 
-    public double dot(Tensor a, Tensor b) {
+    public Tensor dot(Tensor a, Tensor b) {
         int n = a.getStorage().size();
-        CudaStorage total = new CudaStorage(1);
+        Tensor c = Tensor.zeroes(new int[] {1}, Device.CUDA, false);
 
         Pointer kernelParameters = Pointer.to(
             Pointer.to(((CudaStorage) a.getStorage()).pointer()),
             Pointer.to(((CudaStorage) b.getStorage()).pointer()),
-            Pointer.to(total.pointer()),
+            Pointer.to(((CudaStorage) c.getStorage()).pointer()),
             Pointer.to(new int[] {n})
         );
 
-        launchKernel("src/main/resources/ptx/elementwise.ptx", "dot", kernelParameters, n);
-        
-        double result = total.get(0);
-        total.close();
-        return result;
+        launchKernel(KernelModule.ELEMENTWISE, "dot", kernelParameters, n);
+        return c;
     }
 
     public void add_(Tensor a, Tensor b) {
@@ -136,7 +135,7 @@ public class CudaBackend implements TensorBackend {
             Pointer.to(new int[] {n})
         );
 
-        launchKernel("src/main/resources/ptx/elementwise.ptx", "add", kernelParameters, n);
+        launchKernel(KernelModule.ELEMENTWISE, "add_", kernelParameters, n);
     }
 
     public void subtract_(Tensor a, Tensor b) {
@@ -148,7 +147,15 @@ public class CudaBackend implements TensorBackend {
             Pointer.to(new int[] {n})
         );
 
-        launchKernel("src/main/resources/ptx/elementwise.ptx", "subtract", kernelParameters, n);
+        launchKernel(KernelModule.ELEMENTWISE, "subtract_", kernelParameters, n);
+    }
+
+    public Tensor exp(Tensor a) {
+        throw new UnsupportedOperationException("Not implemented yet");
+    }
+
+    public Tensor log(Tensor a) {
+        throw new UnsupportedOperationException("Not implemented yet");
     }
 
     public Tensor multiply(Tensor a, Tensor b) {
@@ -162,7 +169,7 @@ public class CudaBackend implements TensorBackend {
             Pointer.to(new int[] {n})
         );
 
-        launchKernel("src/main/resources/ptx/elementwise.ptx", "multiply", kernelParameters, n);
+        launchKernel(KernelModule.ELEMENTWISE, "multiply", kernelParameters, n);
         return c;
     }
 
@@ -185,6 +192,8 @@ public class CudaBackend implements TensorBackend {
     public Tensor meanBackward(Tensor a, Tensor gradOut) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
+
+    public Tensor broadcast(int[] shape, Tensor a) {throw new UnsupportedOperationException("Not implemented yet");}
 
     public void fill_(Tensor a, float val) {
         throw new UnsupportedOperationException("Not implemented yet");
