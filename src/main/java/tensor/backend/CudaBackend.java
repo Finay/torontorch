@@ -63,31 +63,107 @@ public class CudaBackend implements TensorBackend {
     }
 
     public Tensor subtract(Tensor a, Tensor b) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        Tensor c = Tensor.zeroes(a.getShape(), Device.CUDA, false);
+        int n = c.getStorage().size();
+
+        Pointer kernelParameters = Pointer.to(
+            Pointer.to(((CudaStorage) a.getStorage()).pointer()),
+            Pointer.to(((CudaStorage) b.getStorage()).pointer()),
+            Pointer.to(((CudaStorage) c.getStorage()).pointer()),
+            Pointer.to(new int[] {n})
+        );
+
+        launchKernel("src/main/resources/ptx/elementwise.ptx", "subtract", kernelParameters, n);
+        return c;
     }
 
     public Tensor divide(Tensor a, Tensor b) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        Tensor c = Tensor.zeroes(a.getShape(), Device.CUDA, false);
+        int n = c.getStorage().size();
+
+        Pointer kernelParameters = Pointer.to(
+            Pointer.to(((CudaStorage) a.getStorage()).pointer()),
+            Pointer.to(((CudaStorage) b.getStorage()).pointer()),
+            Pointer.to(((CudaStorage) c.getStorage()).pointer()),
+            Pointer.to(new int[] {n})
+        );
+
+        launchKernel("src/main/resources/ptx/elementwise.ptx", "divide", kernelParameters, n);
+        return c;
     }
 
     public double sum(Tensor a) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        int n = a.getStorage().size();
+        CudaStorage total = new CudaStorage(1);
+
+        Pointer kernelParameters = Pointer.to(
+            Pointer.to(((CudaStorage) a.getStorage()).pointer()),
+            Pointer.to(total.pointer()),
+            Pointer.to(new int[] {n})
+        );
+
+        launchKernel("src/main/resources/ptx/elementwise.ptx", "sum", kernelParameters, n);
+        
+        double result = total.get(0);
+        total.close();
+        return result;
     }
 
     public double dot(Tensor a, Tensor b) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        int n = a.getStorage().size();
+        CudaStorage total = new CudaStorage(1);
+
+        Pointer kernelParameters = Pointer.to(
+            Pointer.to(((CudaStorage) a.getStorage()).pointer()),
+            Pointer.to(((CudaStorage) b.getStorage()).pointer()),
+            Pointer.to(total.pointer()),
+            Pointer.to(new int[] {n})
+        );
+
+        launchKernel("src/main/resources/ptx/elementwise.ptx", "dot", kernelParameters, n);
+        
+        double result = total.get(0);
+        total.close();
+        return result;
     }
 
     public void add_(Tensor a, Tensor b) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        int n = a.getStorage().size();
+
+        Pointer kernelParameters = Pointer.to(
+            Pointer.to(((CudaStorage) a.getStorage()).pointer()),
+            Pointer.to(((CudaStorage) b.getStorage()).pointer()),
+            Pointer.to(new int[] {n})
+        );
+
+        launchKernel("src/main/resources/ptx/elementwise.ptx", "add", kernelParameters, n);
     }
 
     public void subtract_(Tensor a, Tensor b) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        int n = a.getStorage().size();
+
+        Pointer kernelParameters = Pointer.to(
+            Pointer.to(((CudaStorage) a.getStorage()).pointer()),
+            Pointer.to(((CudaStorage) b.getStorage()).pointer()),
+            Pointer.to(new int[] {n})
+        );
+
+        launchKernel("src/main/resources/ptx/elementwise.ptx", "subtract", kernelParameters, n);
     }
 
     public Tensor multiply(Tensor a, Tensor b) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        Tensor c = Tensor.zeroes(a.getShape(), Device.CUDA, false);
+        int n = c.getStorage().size();
+
+        Pointer kernelParameters = Pointer.to(
+            Pointer.to(((CudaStorage) a.getStorage()).pointer()),
+            Pointer.to(((CudaStorage) b.getStorage()).pointer()),
+            Pointer.to(((CudaStorage) c.getStorage()).pointer()),
+            Pointer.to(new int[] {n})
+        );
+
+        launchKernel("src/main/resources/ptx/elementwise.ptx", "multiply", kernelParameters, n);
+        return c;
     }
 
     public Tensor negate(Tensor a) {
