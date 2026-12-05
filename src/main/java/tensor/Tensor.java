@@ -167,18 +167,23 @@ public class Tensor {
         if (isContiguous()) {
             return this;
         }
-        Tensor out = Tensor.zeroes(this.shape, this.getDevice(), this.requiresGrad);
-        int n = flatDimension(this.shape);
-        int[] idx = new int[this.shape.length];
-        for (int i = 0; i < n; i++) {
-            out.storage.set(i, this.get(idx));
-            for (int j = this.shape.length - 1; j >= 0; j--) {
-                if (++idx[j] < this.shape[j]) {
+
+        float src[] = storage.toHostArray();
+        float dst[] = new float[flatDimension(shape)];
+        int idx[] = new int[shape.length];
+
+        for (int i = 0; i < dst.length; i++) {
+            dst[i] = src[flatIndex(idx)];
+            for (int j = shape.length - 1; j >= 0; j--) {
+                if (++idx[j] < shape[j]) {
                     break;
                 }
                 idx[j] = 0;
             }
         }
+
+        Tensor out = Tensor.zeroes(shape, getDevice(), requiresGrad);
+        out.storage.copyFromHost(dst);
         return out;
     }
 
