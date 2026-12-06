@@ -27,7 +27,9 @@ public class Linear extends Module {
 
     @Override
     public Tensor forward(Tensor input) {
-        return TensorOps.add(TensorOps.matmul(weights, input), bias);
+        int batch = input.getShape()[1];
+        Tensor ones = Tensor.ones(new int[]{1, batch}, input.getDevice(), false);
+        return TensorOps.add(TensorOps.matmul(weights, input), TensorOps.matmul(bias, ones));
     }
 
     @Override

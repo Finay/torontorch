@@ -18,4 +18,8 @@ public final class CudaContext {
         context = new CUcontext();
         JCudaDriver.cuCtxCreate(context, 0, device);
     }
+
+    static CUcontext context() {
+        return context;
+    }
 }

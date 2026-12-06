@@ -45,18 +45,21 @@ public class MNISTLoader extends Dataloader {
         int pixels = ROWS * COLS;
         float[] imageData = new float[batchSize * pixels];
         float[] labelData = new float[batchSize];
-        for (int b = 0; b < batchSize; b++) {
-            int idx = indices[b];
-            int src = idx * pixels;
-            int dst = b * pixels;
-            for (int p = 0; p < pixels; p++) {
-                imageData[dst + p] = (images[src + p] & 0xFF) / 255.0f;
+        for (int p = 0; p < pixels; p++) {
+            for (int b = 0; b < batchSize; b++) {
+                int idx = indices[b];
+                int src = idx * pixels;
+                imageData[p * batchSize + b] = (images[src + p] & 0xFF) / 255.0f;
             }
-            labelData[b] = labels[idx] & 0xFF;
+
+        }
+
+        for (int b = 0; b < batchSize; b++) {
+            labelData[b] = labels[indices[b]] & 0xFF;
         }
 
         return new Batch(
-                new Tensor(new int[]{batchSize, ROWS, COLS}, imageData, device),
+                new Tensor(new int[]{pixels, batchSize}, imageData, device),
                 new Tensor(new int[]{batchSize}, labelData, device));
     }
 }

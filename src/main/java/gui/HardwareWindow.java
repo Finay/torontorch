@@ -14,7 +14,7 @@ import javax.swing.Timer;
 public class HardwareWindow extends DisplayWindow {
 
     private final OperatingSystemMXBean os = ManagementFactory.getPlatformMXBean(OperatingSystemMXBean.class);
-
+   
     private Metric cpu;
     private Metric ram;
     private Metric heap;
