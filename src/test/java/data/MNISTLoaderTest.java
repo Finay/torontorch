@@ -82,7 +82,7 @@ public class MNISTLoaderTest {
      * Recovers which example a batch row came from, from its pixel value.
      */
     private static int exampleIndex(Tensor images, int row) {
-        return Math.round(images.get(new int[]{row, 0, 0}) * 255f / 10f);
+        return Math.round(images.get(new int[]{0, row}) * 255f / 10f);
     }
 
     // construction
@@ -99,7 +99,7 @@ public class MNISTLoaderTest {
         MNISTLoader test = new MNISTLoader(tmp, BAD_MIRROR, false, Device.CPU, new Random(1));
 
         assertNotEquals(train.size(), test.size());
-        assertArrayEquals(new int[]{7, 28, 28}, test.getBatch(7).getImages().getShape());
+        assertArrayEquals(new int[]{784, 7}, test.getBatch(7).getImages().getShape());
     }
 
     @Test
@@ -176,7 +176,7 @@ public class MNISTLoaderTest {
     void batchHasExpectedShapes() throws IOException {
         Dataloader.Batch batch = loader(1).getBatch(8);
 
-        assertArrayEquals(new int[]{8, 28, 28}, batch.getImages().getShape());
+        assertArrayEquals(new int[]{784, 8}, batch.getImages().getShape());
         assertArrayEquals(new int[]{8}, batch.getLabels().getShape());
     }
 
@@ -197,10 +197,10 @@ public class MNISTLoaderTest {
         for (int b = 0; b < N; b++) {
             int idx = exampleIndex(images, b);
             // Every pixel of an image has the same value, idx * 10 / 255.
-            assertEquals(idx * 10 / 255f, images.get(new int[]{b, 0, 0}), 1e-6f);
-            assertEquals(idx * 10 / 255f, images.get(new int[]{b, 27, 27}), 1e-6f);
-            assertTrue(images.get(new int[]{b, 14, 14}) >= 0f);
-            assertTrue(images.get(new int[]{b, 14, 14}) <= 1f);
+            assertEquals(idx * 10 / 255f, images.get(new int[]{0, b}), 1e-6f);
+            assertEquals(idx * 10 / 255f, images.get(new int[]{783, b}), 1e-6f);
+            assertTrue(images.get(new int[]{14 * 28 + 14, b}) >= 0f);
+            assertTrue(images.get(new int[]{14 * 28 + 14, b}) <= 1f);
         }
     }
 
@@ -213,7 +213,7 @@ public class MNISTLoaderTest {
 
         Tensor images = loader(1).getBatch(1).getImages();
 
-        assertEquals(1f, images.get(new int[]{0, 5, 5}), 1e-6f);
+        assertEquals(1f, images.get(new int[]{5 * 28 + 5, 0}), 1e-6f);
     }
 
     @Test
@@ -303,7 +303,7 @@ public class MNISTLoaderTest {
 
         Dataloader.Batch batch = loader.getBatch(3);
 
-        assertArrayEquals(new int[]{3, 28, 28}, batch.getImages().getShape());
+        assertArrayEquals(new int[]{784, 3}, batch.getImages().getShape());
     }
 
 }
