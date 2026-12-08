@@ -30,10 +30,13 @@ The library features the following built in components:
 
 | User Story
 | :---
-| Story # 1 
-| Story # 2 
-| Story # 3
-| Story # 4
+| As a developer, I want to create a Tensor that stores its data on a CPU or GPU and runs fast operations on the device the data is stored on.
+| As a developer, I want Tensors to apply and track operations, and compute gradients automatically, so I can train models without writing back propagation by hand.
+
+| As a developer, I want a high-level and modular way to design neural networks, load training/testing data
+
+| As a developer, I want to visualize training data such as accuracy and loss in graphs, and track the hardware usage
+
 
 
 ## Use Cases
@@ -48,10 +51,10 @@ The library features the following built in components:
 ## Minimal Viable Product (MVP)
 | Team Member | MVP Use Case |
 |-------------|--------------|
-| Name | Use Case |
-| Name | Use Case |
-| Name | Use Case |
-| Name | Use Case |
+| Aarav | Use Case |
+| Kian | Use Case |
+| Surya | Use Case |
+| David | Use Case |
 
 ## Entities
 ### Entity 1
@@ -70,7 +73,9 @@ The library features the following built in components:
 ---
 
 ## How to Run
-[Instructions for running the program.]
+
+
+
 ---
 ## Notes
 [Any additional project information.]

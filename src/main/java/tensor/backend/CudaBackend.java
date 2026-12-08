@@ -18,12 +18,21 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Arrays;
 
+/**
+ * The Cuda implementation of the backend interface
+ * CudaBackend
+ */
 public class CudaBackend implements TensorBackend {
 
 
     private final Map<KernelModule, CUmodule> modules = new EnumMap<>(KernelModule.class);
     private final Map<String, CUfunction> functions = new HashMap<>();
 
+    /**
+     * Get a module for a kernel module
+     * @param module
+     * @return the module
+     */
     private CUmodule module(KernelModule module) {
         return modules.computeIfAbsent(module, key -> {
             CUmodule currModule = new CUmodule();
@@ -42,6 +51,12 @@ public class CudaBackend implements TensorBackend {
     
     }
 
+    /**
+     * Get the function for a module and kernel name
+     * @param module
+     * @param kernelName
+     * @return the function
+     */
     private CUfunction function(KernelModule module, String kernelName) {
         return functions.computeIfAbsent(module.path() + ":" + kernelName, key -> {
             CUmodule currModule = module(module);
@@ -51,6 +66,13 @@ public class CudaBackend implements TensorBackend {
         });
     }
 
+    /**
+     * Launch a kernel
+     * @param module
+     * @param kernelName
+     * @param kernelParameters
+     * @param n
+     */
     private void launchKernel(KernelModule module, String kernelName, Pointer kernelParameters, int n) {
 
         JCudaDriver.cuLaunchKernel(function(module, kernelName),
@@ -61,6 +83,13 @@ public class CudaBackend implements TensorBackend {
         JCudaDriver.cuCtxSynchronize();
     }
 
+
+    /**
+     * Matrix multiply two tensors
+     * @param a first tensor
+     * @param b second tensor
+     * @see tensor.backend.TensorBackend#matmul(tensor.Tensor, tensor.Tensor)
+     */
     public Tensor matmul(Tensor a, Tensor b) {
         int[] as = a.getShape();
         int[] bs = b.getShape();
@@ -95,6 +124,12 @@ public class CudaBackend implements TensorBackend {
         return c;
     }
 
+    /**    
+     * Add two tensors
+     * @param a first tensor
+     * @param b second tensor
+     * @see tensor.backend.TensorBackend#add(tensor.Tensor, tensor.Tensor)
+     */
     public Tensor add(Tensor a, Tensor b) {
         Tensor c = Tensor.zeroes(a.getShape(), Device.CUDA, false);
         int n = c.getStorage().size();
@@ -110,6 +145,12 @@ public class CudaBackend implements TensorBackend {
         return c;
     }
 
+      /**    
+     * Subtract two tensors
+     * @param a first tensor
+     * @param b second tensor
+     * @see tensor.backend.TensorBackend#subtract(tensor.Tensor, tensor.Tensor)
+     */
     public Tensor subtract(Tensor a, Tensor b) {
         Tensor c = Tensor.zeroes(a.getShape(), Device.CUDA, false);
         int n = c.getStorage().size();
@@ -125,6 +166,12 @@ public class CudaBackend implements TensorBackend {
         return c;
     }
 
+    /**    
+     * Divide two tensors
+     * @param a first tensor
+     * @param b second tensor
+     * @see tensor.backend.TensorBackend#divide(tensor.Tensor, tensor.Tensor)
+     */
     public Tensor divide(Tensor a, Tensor b) {
         Tensor c = Tensor.zeroes(a.getShape(), Device.CUDA, false);
         int n = c.getStorage().size();
@@ -140,6 +187,11 @@ public class CudaBackend implements TensorBackend {
         return c;
     }
 
+    /**    
+     * Sum a tensor
+     * @param a
+     * @see tensor.backend.TensorBackend#sum(tensor.Tensor)
+     */
     public double sum(Tensor a) {
         int n = a.getStorage().size();
         CudaStorage total = new CudaStorage(1);
@@ -157,6 +209,13 @@ public class CudaBackend implements TensorBackend {
         return result;
     }
 
+
+    /**    
+     * Get the dot product of two tensors
+     * @param a first tensor
+     * @param b second tensor
+     * @see tensor.backend.TensorBackend#dot(tensor.Tensor, tensor.Tensor)
+     */
     public Tensor dot(Tensor a, Tensor b) {
         int n = a.getStorage().size();
         Tensor c = Tensor.zeroes(new int[]{1}, Device.CUDA, false);
@@ -172,6 +231,13 @@ public class CudaBackend implements TensorBackend {
         return c;
     }
 
+
+     /**    
+     * Add two tensors in place
+     * @param a first tensor
+     * @param b second tensor
+     * @see tensor.backend.TensorBackend#add_(tensor.Tensor, tensor.Tensor)
+     */
     public void add_(Tensor a, Tensor b) {
         int n = a.getStorage().size();
 
@@ -184,6 +250,12 @@ public class CudaBackend implements TensorBackend {
         launchKernel(KernelModule.ELEMENTWISE, "add_", kernelParameters, n);
     }
 
+    /**    
+     * Subtract two tensors in place
+     * @param a first tensor
+     * @param b second tensor
+     * @see tensor.backend.TensorBackend#subtract_(tensor.Tensor, tensor.Tensor)
+     */
     public void subtract_(Tensor a, Tensor b) {
         int n = a.getStorage().size();
 
@@ -196,6 +268,12 @@ public class CudaBackend implements TensorBackend {
         launchKernel(KernelModule.ELEMENTWISE, "subtract_", kernelParameters, n);
     }
 
+
+    /**    
+     * Use the exp function on a tensor
+     * @param a tensor
+     * @see tensor.backend.TensorBackend#exp(tensor.Tensor)
+     */
     public Tensor exp(Tensor a) {
         Tensor b = Tensor.zeroes(a.getShape(), Device.CUDA, false);
         int n = b.getStorage().size();
@@ -210,6 +288,11 @@ public class CudaBackend implements TensorBackend {
         return b;
     }
 
+    /**    
+     * Use the log function on a tensor
+     * @param a tensor
+     * @see tensor.backend.TensorBackend#log(tensor.Tensor)
+     */
     public Tensor log(Tensor a) {
         Tensor b = Tensor.zeroes(a.getShape(), Device.CUDA, false);
         int n = b.getStorage().size();
@@ -224,6 +307,12 @@ public class CudaBackend implements TensorBackend {
         return b;
     }
 
+    /**    
+     * Multiply two tensors (pointwise)
+     * @param a tensor
+     * @param b tensor
+     * @see tensor.backend.TensorBackend#multiply(tensor.Tensor, tensor.Tensor)
+     */
     public Tensor multiply(Tensor a, Tensor b) {
         Tensor c = Tensor.zeroes(a.getShape(), Device.CUDA, false);
         int n = c.getStorage().size();
@@ -239,6 +328,11 @@ public class CudaBackend implements TensorBackend {
         return c;
     }
 
+    /**    
+     * Negate a tensor
+     * @param a tensor
+     * @see tensor.backend.TensorBackend#negate(tensor.Tensor)
+     */
     public Tensor negate(Tensor a) {
         Tensor b = Tensor.zeroes(a.getShape(), Device.CUDA, false);
         int n = b.getStorage().size();
@@ -253,6 +347,11 @@ public class CudaBackend implements TensorBackend {
         return b;
     }
 
+    /**    
+     * Use ReLU on a tensor
+     * @param a tensor
+     * @see tensor.backend.TensorBackend#relu(tensor.Tensor)
+     */
     public Tensor relu(Tensor a) {
         Tensor b = Tensor.zeroes(a.getShape(), Device.CUDA, false);
         int n = b.getStorage().size();
@@ -267,6 +366,12 @@ public class CudaBackend implements TensorBackend {
         return b;
     }
 
+    /**
+     * Compute the backward of a relu
+     * @param a the tensor
+     * @param gradOut the gradient
+     * @see tensor.backend.TensorBackend#reluBackward(tensor.Tensor, tensor.Tensor)
+     */
     public Tensor reluBackward(Tensor a, Tensor gradOut) {
         Tensor b = Tensor.zeroes(a.getShape(), Device.CUDA, false);
         int n = b.getStorage().size();
@@ -282,12 +387,23 @@ public class CudaBackend implements TensorBackend {
         return b;
     }
 
+    /**
+     * Get the mean of a tensor
+     * @param a tensor
+     * @see tensor.backend.TensorBackend#mean(tensor.Tensor)
+     */
     public Tensor mean(Tensor a) {
         Tensor b = Tensor.zeroes(new int[]{1}, Device.CUDA, a.requiresGrad());
         fill_(b, (float) (sum(a) / Tensor.flatDimension(a.getShape())));
         return b;
     }
 
+    /**
+     * Compute the backward of a mean
+     * @param a the tensor
+     * @param gradOut the gradient
+     * @see tensor.backend.TensorBackend#meanBackward(tensor.Tensor, tensor.Tensor)
+     */
     public Tensor meanBackward(Tensor a, Tensor gradOut) {
         Tensor b = Tensor.zeroes(a.getShape(), Device.CUDA, false);
         float grad = ((CudaStorage) gradOut.getStorage()).get(0);
@@ -295,6 +411,12 @@ public class CudaBackend implements TensorBackend {
         return b;
     }
 
+    /**
+     * Broadcast a scalar tensor to a shape
+     * @param shape the target shape
+     * @param a the scalar tensor
+     * @see tensor.backend.TensorBackend#broadcast(int[], tensor.Tensor)
+     */
     public Tensor broadcast(int[] shape, Tensor a) {
         if (Tensor.flatDimension(a.getShape()) != 1) {
             throw new IllegalStateException("Broadcasting tensor must be scalar :(");
@@ -305,6 +427,12 @@ public class CudaBackend implements TensorBackend {
         return b;
     }
 
+    /**
+     * Fill a tensor with a value in place
+     * @param a tensor
+     * @param val the value
+     * @see tensor.backend.TensorBackend#fill_(tensor.Tensor, float)
+     */
     public void fill_(Tensor a, float val) {
         CudaStorage storage = (CudaStorage) a.getStorage();
         JCudaDriver.cuMemsetD32(storage.pointer(), Float.floatToRawIntBits(val), storage.size());

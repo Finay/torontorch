@@ -14,12 +14,19 @@ import java.util.concurrent.Future;
 
 import java.util.concurrent.Executors;
 
+/**
+ * The CPU implementation of the backend interface
+ * CpuBackend
+ */
 public class CpuBackend implements TensorBackend {
 
     private final int numThreads;
     private final ExecutorService pool;
     private static final int SERIAL_THRESH = 32_768;
 
+    /**
+     * A task to run over a range of indices
+     */
     @FunctionalInterface
     private interface RangeTask {
         void run(int start, int end);
@@ -39,10 +46,21 @@ public class CpuBackend implements TensorBackend {
         });
     }
 
+    /**
+     * Run a task in parallel over n elements
+     * @param n
+     * @param task
+     */
     private void parallelFor(int n, RangeTask task) {
         parallelFor(n, n, task);
     }
 
+    /**
+     * Run a task in parallel over n elements
+     * @param n
+     * @param work
+     * @param task
+     */
     private void parallelFor(int n, long work, RangeTask task) {
         if (work < SERIAL_THRESH || n < 2) {
             task.run(0, n);
@@ -73,20 +91,41 @@ public class CpuBackend implements TensorBackend {
         }
     }
 
+    /**
+     * Get the floats of a tensor
+     * @param tens
+     * @return the floats
+     */
     private static float[] floats(Tensor tens) {
         return ((CpuStorage) tens.getStorage()).floats();
     }
 
+    /**
+     * Get the floats of a contiguous copy of a tensor
+     * @param tens
+     * @return the floats
+     */
     private static float[] contig(Tensor tens) {
         return floats(tens.contiguous());
     }
 
+    /**
+     * Check that two tensors have the same shape
+     * @param a
+     * @param b
+     */
     private static void checkElementwise(Tensor a, Tensor b) {
         if (!Arrays.equals(a.getShape(), b.getShape())) {
             throw new IllegalArgumentException("Shape Mistmatch");
         }
     }
 
+    /**
+     * Matrix multiply two tensors
+     * @param a first tensor
+     * @param b second tensor
+     * @see tensor.backend.TensorBackend#matmul(tensor.Tensor, tensor.Tensor)
+     */
     public Tensor matmul(Tensor a, Tensor b) {
         int[] as = a.getShape();
         int[] bs = b.getShape();
@@ -129,6 +168,12 @@ public class CpuBackend implements TensorBackend {
         return c;
     }
 
+    /**
+     * Add two tensors
+     * @param a first tensor
+     * @param b second tensor
+     * @see tensor.backend.TensorBackend#add(tensor.Tensor, tensor.Tensor)
+     */
     public Tensor add(Tensor a, Tensor b) {
         checkElementwise(a, b);
         Tensor c = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad() || b.requiresGrad());
@@ -146,6 +191,12 @@ public class CpuBackend implements TensorBackend {
         return c;
     }
 
+    /**
+     * Subtract two tensors
+     * @param a first tensor
+     * @param b second tensor
+     * @see tensor.backend.TensorBackend#subtract(tensor.Tensor, tensor.Tensor)
+     */
     public Tensor subtract(Tensor a, Tensor b) {
         checkElementwise(a, b);
         Tensor c = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad() || b.requiresGrad());
@@ -163,6 +214,12 @@ public class CpuBackend implements TensorBackend {
         return c;
     }
 
+    /**
+     * Divide two tensors
+     * @param a first tensor
+     * @param b second tensor
+     * @see tensor.backend.TensorBackend#divide(tensor.Tensor, tensor.Tensor)
+     */
     public Tensor divide(Tensor a, Tensor b) {
         checkElementwise(a, b);
         Tensor c = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad() || b.requiresGrad());
@@ -180,6 +237,12 @@ public class CpuBackend implements TensorBackend {
         return c;
     }
 
+    /**
+     * Multiply two tensors (pointwise)
+     * @param a first tensor
+     * @param b second tensor
+     * @see tensor.backend.TensorBackend#multiply(tensor.Tensor, tensor.Tensor)
+     */
     public Tensor multiply(Tensor a, Tensor b) {
         checkElementwise(a, b);
         Tensor c = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad() || b.requiresGrad());
@@ -197,6 +260,11 @@ public class CpuBackend implements TensorBackend {
         return c;
     }
 
+    /**
+     * Negate a tensor
+     * @param a tensor
+     * @see tensor.backend.TensorBackend#negate(tensor.Tensor)
+     */
     public Tensor negate(Tensor a) {
         Tensor b = Tensor.zeroes(a.getShape(), a.getDevice(), a.requiresGrad());
 
@@ -213,6 +281,11 @@ public class CpuBackend implements TensorBackend {
     }
 
 
+    /**
+     * Use ReLU on a tensor
+     * @param a tensor
+     * @see tensor.backend.TensorBackend#relu(tensor.Tensor)
+     */
     public Tensor relu(Tensor a) {
         Tensor b = Tensor.zeroes(a.getShape(), a.getDevice(), a.requiresGrad());
 
@@ -228,6 +301,12 @@ public class CpuBackend implements TensorBackend {
         return b;
     }
 
+    /**
+     * Compute the backward of a relu
+     * @param a the tensor
+     * @param grad the gradient
+     * @see tensor.backend.TensorBackend#reluBackward(tensor.Tensor, tensor.Tensor)
+     */
     public Tensor reluBackward(Tensor a, Tensor grad) {
         checkElementwise(a, grad);
         Tensor b = Tensor.zeroes(a.getShape(), Device.CPU, false);
@@ -247,6 +326,11 @@ public class CpuBackend implements TensorBackend {
     }
 
 
+    /**
+     * Sum a tensor
+     * @param a tensor
+     * @see tensor.backend.TensorBackend#sum(tensor.Tensor)
+     */
     public double sum(Tensor a) {
         float[] x = floats(a);
         final double[] acc = {0.0};
@@ -265,6 +349,12 @@ public class CpuBackend implements TensorBackend {
         return acc[0];
     }
 
+    /**
+     * Fill a tensor with a value in place
+     * @param a tensor
+     * @param val the value
+     * @see tensor.backend.TensorBackend#fill_(tensor.Tensor, float)
+     */
     public void fill_(Tensor a, float val) {
         float[] x = floats(a);
         parallelFor(x.length, (s, e) -> {
@@ -274,6 +364,12 @@ public class CpuBackend implements TensorBackend {
         });
     }
 
+    /**
+     * Get the dot product of two tensors
+     * @param a first tensor
+     * @param b second tensor
+     * @see tensor.backend.TensorBackend#dot(tensor.Tensor, tensor.Tensor)
+     */
     public Tensor dot(Tensor a, Tensor b) {
         checkElementwise(a, b);
 
@@ -294,6 +390,12 @@ public class CpuBackend implements TensorBackend {
         return new Tensor((float) acc[0]);
     }
 
+    /**
+     * Add two tensors in place
+     * @param a first tensor
+     * @param b second tensor
+     * @see tensor.backend.TensorBackend#add_(tensor.Tensor, tensor.Tensor)
+     */
     public void add_(Tensor a, Tensor b) {
         checkElementwise(a, b);
 
@@ -307,6 +409,12 @@ public class CpuBackend implements TensorBackend {
         });
     }
 
+    /**
+     * Subtract two tensors in place
+     * @param a first tensor
+     * @param b second tensor
+     * @see tensor.backend.TensorBackend#subtract_(tensor.Tensor, tensor.Tensor)
+     */
     public void subtract_(Tensor a, Tensor b) {
         checkElementwise(a, b);
 
@@ -320,6 +428,11 @@ public class CpuBackend implements TensorBackend {
         });
     }
 
+    /**
+     * Use the exp function on a tensor
+     * @param a tensor
+     * @see tensor.backend.TensorBackend#exp(tensor.Tensor)
+     */
     public Tensor exp(Tensor a) {
         Tensor b = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad());
 
@@ -335,6 +448,11 @@ public class CpuBackend implements TensorBackend {
         return b;
     }
 
+    /**
+     * Use the log function on a tensor
+     * @param a tensor
+     * @see tensor.backend.TensorBackend#log(tensor.Tensor)
+     */
     public Tensor log(Tensor a) {
         Tensor b = Tensor.zeroes(a.getShape(), Device.CPU, a.requiresGrad());
         float[] x = contig(a);
@@ -349,12 +467,23 @@ public class CpuBackend implements TensorBackend {
         return b;
     }
 
+    /**
+     * Get the mean of a tensor
+     * @param a tensor
+     * @see tensor.backend.TensorBackend#mean(tensor.Tensor)
+     */
     public Tensor mean(Tensor a) {
         Tensor b = Tensor.zeroes(new int[]{1}, Device.CPU, a.requiresGrad());
         fill_(b, (float) (sum(a) / Tensor.flatDimension(a.getShape())));
         return b;
     }
 
+    /**
+     * Broadcast a scalar tensor to a shape
+     * @param shape the target shape
+     * @param a the scalar tensor
+     * @see tensor.backend.TensorBackend#broadcast(int[], tensor.Tensor)
+     */
     public Tensor broadcast(int[] shape, Tensor a) {
         if (Tensor.flatDimension(a.getShape()) != 1) {
             throw new IllegalStateException(
@@ -367,6 +496,12 @@ public class CpuBackend implements TensorBackend {
         return new Tensor(shape, data, a.getDevice(), a.requiresGrad());
     }
 
+    /**
+     * Compute the backward of a mean
+     * @param a the tensor
+     * @param gradOut the gradient
+     * @see tensor.backend.TensorBackend#meanBackward(tensor.Tensor, tensor.Tensor)
+     */
     public Tensor meanBackward(Tensor a, Tensor gradOut) {
         Tensor b = Tensor.zeroes(a.getShape(), Device.CPU, false);
         fill_(b, floats(gradOut)[0] / Tensor.flatDimension(a.getShape()));

@@ -4,9 +4,16 @@ import jcuda.driver.CUcontext;
 import jcuda.driver.CUdevice;
 import jcuda.driver.JCudaDriver;
 
+/**
+ * CudaContext for the JCUDA Library
+ * CudaContext
+ */
 public final class CudaContext {
     private static CUcontext context;
 
+    /**
+     * Initialize the Context
+     */
     public static synchronized void init() {
         if (context != null) {
             return;
