@@ -137,8 +137,8 @@ Extensions:
 |-------------|--------------|
 | Aarav | Use Case #3 |
 | Kian | Module implemented + Use case #1 |
-| Surya | Use Case #2|
-| David | Use Case |
+| Surya | SinTraining Demo + Use Case #2|
+| David | Use Case #4 |
 
 ## Entities
 ### Tensor
