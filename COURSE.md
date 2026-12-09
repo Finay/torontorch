@@ -149,7 +149,7 @@ Extensions:
 ## API Usage
 **API Name:JCUDA**
 **Documentation:** [Link](http://www.jcuda.org/jcuda/doc/index.html)
-**How it is used in the program:** Invoke custom kernels for operations with GPU tensors.
+**How it is used in the program: Invoke custom kernels for operations with GPU tensors. It is also used to allocate and free storage on the GPU directly**
 ---
 ## Design Diagrams
 ![CA](./resources/images/CA.png)
